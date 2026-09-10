@@ -311,7 +311,7 @@ function SettingsPage(): React.JSX.Element {
                   </button>
                   <button
                     type="button"
-                    className="ghost-button"
+                    className="ghost-button ghost-button--secondary"
                     disabled={loading || saving}
                     onClick={() => void handleTogglePetLocked()}
                   >
@@ -490,7 +490,7 @@ function SettingsPage(): React.JSX.Element {
                   </button>
                   <button
                     type="button"
-                    className="ghost-button"
+                    className="ghost-button ghost-button--secondary"
                     disabled={loading || saving || quoteBusy}
                     onClick={handleQuoteReload}
                   >
@@ -535,7 +535,7 @@ function SettingsPage(): React.JSX.Element {
                             ) : (
                               <button
                                 type="button"
-                                className="ghost-button"
+                                className="ghost-button ghost-button--secondary"
                                 disabled={quoteBusy || isBuiltin}
                                 onClick={() => handleSetActive(null)}
                               >
@@ -545,7 +545,7 @@ function SettingsPage(): React.JSX.Element {
 
                             <button
                               type="button"
-                              className="ghost-button"
+                              className="ghost-button ghost-button--danger"
                               disabled={quoteBusy || isBuiltin}
                               onClick={() => handleDeletePack(pack.id)}
                             >
@@ -591,7 +591,7 @@ function SettingsPage(): React.JSX.Element {
                 <div className="action-row action-row--wrap">
                   <button
                     type="button"
-                    className="ghost-button"
+                    className="ghost-button ghost-button--danger"
                     disabled={loading || saving}
                     onClick={() => void handleClearLog()}
                   >
@@ -599,7 +599,7 @@ function SettingsPage(): React.JSX.Element {
                   </button>
                   <button
                     type="button"
-                    className="ghost-button"
+                    className="ghost-button ghost-button--secondary"
                     disabled={loading || saving}
                     onClick={() => void handleOpenLogDir()}
                   >
