@@ -136,8 +136,14 @@ export function PetWindowPage(): React.JSX.Element {
 
   return (
     <div className="pet-root">
-      <PetStage scale={config.petScale} onEvent={handlePetEvent} />
-      <Bubble text={bubbleText} visible={bubbleVisible} />
+      <div className="pet-scene">
+        <div className="pet-stage-shell">
+          <PetStage scale={config.petScale} onEvent={handlePetEvent} />
+        </div>
+        <div className="pet-bubble-layer">
+          <Bubble text={bubbleText} visible={bubbleVisible} />
+        </div>
+      </div>
     </div>
   )
 }

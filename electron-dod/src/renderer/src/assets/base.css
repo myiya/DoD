@@ -1,34 +1,66 @@
 :root {
   --ev-c-white: #ffffff;
-  --ev-c-white-soft: #f8f8f8;
-  --ev-c-white-mute: #f2f2f2;
+  --ev-c-white-soft: #fbfdf9;
+  --ev-c-white-mute: #f4f8f3;
 
-  --ev-c-black: #1b1b1f;
-  --ev-c-black-soft: #222222;
-  --ev-c-black-mute: #282828;
+  --ev-c-black: #172028;
+  --ev-c-black-soft: #24303b;
+  --ev-c-black-mute: #344453;
 
-  --ev-c-gray-1: #515c67;
-  --ev-c-gray-2: #414853;
-  --ev-c-gray-3: #32363f;
+  --ev-c-gray-1: #61717d;
+  --ev-c-gray-2: #53616d;
+  --ev-c-gray-3: #46535e;
 
-  --ev-c-text-1: rgba(255, 255, 245, 0.86);
-  --ev-c-text-2: rgba(235, 235, 245, 0.6);
-  --ev-c-text-3: rgba(235, 235, 245, 0.38);
+  --ev-c-text-1: rgba(24, 39, 51, 0.92);
+  --ev-c-text-2: rgba(57, 74, 88, 0.72);
+  --ev-c-text-3: rgba(72, 90, 104, 0.46);
 
-  --ev-button-alt-border: transparent;
+  --ev-button-alt-border: rgba(143, 174, 159, 0.28);
   --ev-button-alt-text: var(--ev-c-text-1);
-  --ev-button-alt-bg: var(--ev-c-gray-3);
-  --ev-button-alt-hover-border: transparent;
+  --ev-button-alt-bg: rgba(255, 255, 255, 0.72);
+  --ev-button-alt-hover-border: rgba(112, 177, 159, 0.34);
   --ev-button-alt-hover-text: var(--ev-c-text-1);
-  --ev-button-alt-hover-bg: var(--ev-c-gray-2);
+  --ev-button-alt-hover-bg: rgba(247, 255, 252, 0.9);
+
+  --m4-bg-canvas: #eef7f0;
+  --m4-bg-canvas-soft: #f7fbf6;
+  --m4-bg-panel: rgba(255, 252, 248, 0.86);
+  --m4-bg-card: rgba(255, 255, 255, 0.82);
+  --m4-bg-card-strong: rgba(252, 255, 251, 0.94);
+  --m4-bg-chip: rgba(244, 251, 247, 0.92);
+  --m4-bg-chip-active: rgba(216, 245, 228, 0.96);
+  --m4-bg-mint: rgba(219, 246, 225, 0.9);
+  --m4-bg-sky: rgba(222, 239, 255, 0.88);
+  --m4-bg-warm: rgba(255, 244, 214, 0.9);
+  --m4-text-primary: rgba(26, 40, 51, 0.94);
+  --m4-text-secondary: rgba(58, 78, 91, 0.76);
+  --m4-text-tertiary: rgba(76, 96, 110, 0.52);
+  --m4-accent-mint: #6bbf9f;
+  --m4-accent-mint-strong: #54aa8b;
+  --m4-accent-sky: #78b7f5;
+  --m4-accent-sky-strong: #5e9fe5;
+  --m4-accent-warm: #f3c96a;
+  --m4-accent-rose: #eea6b7;
+  --m4-border-soft: rgba(145, 175, 160, 0.22);
+  --m4-border-strong: rgba(120, 164, 144, 0.3);
+  --m4-shadow-soft: 0 14px 40px rgba(141, 181, 158, 0.16);
+  --m4-shadow-floating: 0 18px 46px rgba(127, 165, 144, 0.22);
+  --m4-shadow-press: 0 8px 18px rgba(132, 168, 146, 0.12);
+  --m4-radius-sm: 12px;
+  --m4-radius-md: 16px;
+  --m4-radius-lg: 22px;
+  --m4-radius-xl: 30px;
+  --m4-radius-pill: 999px;
+  --m4-duration-fast: 160ms;
+  --m4-duration-base: 220ms;
+  --m4-ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
-  --color-background: var(--ev-c-black);
-  --color-background-soft: var(--ev-c-black-soft);
-  --color-background-mute: var(--ev-c-black-mute);
-
-  --color-text: var(--ev-c-text-1);
+  --color-background: var(--m4-bg-canvas);
+  --color-background-soft: var(--m4-bg-canvas-soft);
+  --color-background-mute: var(--m4-bg-panel);
+  --color-text: var(--m4-text-primary);
 }
 
 *,

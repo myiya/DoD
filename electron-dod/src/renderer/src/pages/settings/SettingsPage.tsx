@@ -300,7 +300,7 @@ function SettingsPage(): React.JSX.Element {
                   <p>显示/隐藏、锁定穿透、缩放。</p>
                 </div>
 
-                <div className="action-row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                <div className="action-row action-row--wrap">
                   <button
                     type="button"
                     className="ghost-button"
@@ -479,7 +479,7 @@ function SettingsPage(): React.JSX.Element {
                   {quoteError ? <p className="feedback error">{quoteError}</p> : null}
                 </div>
 
-                <div className="action-row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                <div className="action-row action-row--wrap">
                   <button
                     type="button"
                     className="ghost-button"
@@ -496,7 +496,7 @@ function SettingsPage(): React.JSX.Element {
                   >
                     重载
                   </button>
-                  <span className="meta-chip" style={{ marginLeft: 'auto' }}>
+                  <span className="meta-chip action-row-meta">
                     已启用：{quoteActiveId ?? 'builtin'}
                   </span>
                 </div>
@@ -504,20 +504,20 @@ function SettingsPage(): React.JSX.Element {
                 {quotePacks.length === 0 ? (
                   <p className="pet-log-empty">还没有台词包。</p>
                 ) : (
-                  <ul style={{ marginTop: 12 }}>
+                  <ul className="pack-list">
                     {quotePacks.map((pack) => {
                       const isBuiltin = Boolean(pack.builtin) || pack.id === 'builtin'
                       const enabled = (quoteActiveId ?? 'builtin') === pack.id
                       return (
                         <li key={pack.id} className="pack-row">
-                          <div style={{ minWidth: 0 }}>
+                          <div className="pack-row-body">
                             <div className="pack-row-title">
                               <strong className="pack-row-name">{pack.name}</strong>
                               <span className="meta-chip">v{pack.version}</span>
                               <span className="meta-chip">{enabled ? '启用' : '未启用'}</span>
                               {isBuiltin ? <span className="meta-chip">内置</span> : null}
                             </div>
-                            <p style={{ margin: '6px 0 0', opacity: 0.78 }}>
+                            <p className="pack-row-id">
                               id：<code>{pack.id}</code>
                             </p>
                           </div>
@@ -588,7 +588,7 @@ function SettingsPage(): React.JSX.Element {
                   <p>说明：仅控制落盘到 app.log 的过滤，开发环境控制台输出不受影响。</p>
                 </label>
 
-                <div className="action-row" style={{ gap: 10, flexWrap: 'wrap' }}>
+                <div className="action-row action-row--wrap">
                   <button
                     type="button"
                     className="ghost-button"
