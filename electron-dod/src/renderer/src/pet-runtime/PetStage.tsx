@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
+import { useDrag } from '@use-gesture/react'
 import type { InteractionEvent } from '../../../shared/types/interaction'
+import type { PetContentInset } from '../../../shared/types/api'
 import { createSpriteRenderer, type SpriteRenderer } from './canvas/createSpriteRenderer'
 import electronPetUrl from '../assets/electron.svg'
 import type { SpriteAsset } from './types'
@@ -7,13 +9,32 @@ import type { SpriteAsset } from './types'
 export interface PetStageProps {
   scale: number
   onEvent: (event: InteractionEvent) => void
+  /** 上报可见内容相对窗口四边的透明内缩量，用于贴边时让宠物真正贴住屏幕边缘 */
+  onContentInset?: (inset: PetContentInset) => void
   asset?: SpriteAsset
 }
+
+type PointerLike = {
+  clientX: number
+  clientY: number
+  screenX: number
+  screenY: number
+}
+
+type EmitFn = (
+  type: InteractionEvent['type'],
+  pointer: PointerLike,
+  extras?: Partial<InteractionEvent>
+) => void
 
 const DEFAULT_ASSET: SpriteAsset = {
   kind: 'image',
   url: electronPetUrl
 }
+
+const IDLE_TIMEOUT_MS = 8000
+const LONG_PRESS_MS = 520
+const MOVE_THRESHOLD = 4
 
 const classifyBodyPart = (
   localX: number,
@@ -34,38 +55,71 @@ const classifyBodyPart = (
 }
 
 export function PetStage(props: PetStageProps): React.JSX.Element {
-  const { scale, onEvent, asset } = props
+  const { scale, onEvent, onContentInset, asset } = props
   const containerRef = useRef<HTMLDivElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const rendererRef = useRef<SpriteRenderer | null>(null)
 
-  const idleTimeoutMs = 8000
-  const longPressMs = 520
-  const moveThreshold = 4
+  // onEvent 每次父组件渲染都会变，放进 ref 避免反复重建事件监听
+  const onEventRef = useRef(onEvent)
+  useEffect(() => {
+    onEventRef.current = onEvent
+  }, [onEvent])
+
+  const onContentInsetRef = useRef(onContentInset)
+  useEffect(() => {
+    onContentInsetRef.current = onContentInset
+  }, [onContentInset])
+
+  const lastContentInsetRef = useRef<PetContentInset | null>(null)
+
+  // 测量“可见内容”相对窗口四边的透明留白并上报（含画布在窗口中的位置 + 精灵在画布中的留白）
+  const reportContentInset = useCallback((): void => {
+    const canvas = canvasRef.current
+    const renderer = rendererRef.current
+    const notify = onContentInsetRef.current
+    if (!canvas || !renderer || !notify) return
+
+    const rect = canvas.getBoundingClientRect()
+    const inner = renderer.getContentInsets()
+    const next: PetContentInset = {
+      left: Math.round(rect.left + inner.left),
+      top: Math.round(rect.top + inner.top),
+      right: Math.round(window.innerWidth - rect.right + inner.right),
+      bottom: Math.round(window.innerHeight - rect.bottom + inner.bottom)
+    }
+
+    const prev = lastContentInsetRef.current
+    if (
+      prev &&
+      prev.left === next.left &&
+      prev.top === next.top &&
+      prev.right === next.right &&
+      prev.bottom === next.bottom
+    ) {
+      return
+    }
+
+    lastContentInsetRef.current = next
+    notify(next)
+  }, [])
+
+  // 由交互 effect 创建，供 useDrag 回调复用
+  const emitRef = useRef<EmitFn | null>(null)
 
   const stateRef = useRef({
     pointerDown: false,
     dragging: false,
     longPressTriggered: false,
-    dragStartEmitted: false,
-    startClientX: 0,
-    startClientY: 0,
-    lastClientX: 0,
-    lastClientY: 0,
-    startScreenX: 0,
-    startScreenY: 0,
-    lastScreenX: 0,
-    lastScreenY: 0,
-    idleTimer: 0 as number | undefined,
-    longPressTimer: 0 as number | undefined
+    idleTimer: undefined as number | undefined,
+    longPressTimer: undefined as number | undefined
   })
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    const resolvedAsset = asset ?? DEFAULT_ASSET
-    const renderer = createSpriteRenderer({ canvas, asset: resolvedAsset })
+    const renderer = createSpriteRenderer({ canvas, asset: asset ?? DEFAULT_ASSET })
     rendererRef.current = renderer
 
     return () => {
@@ -78,31 +132,26 @@ export function PetStage(props: PetStageProps): React.JSX.Element {
     rendererRef.current?.setScale(scale)
   }, [scale])
 
+  // 画布尺寸/位置变化后重新测量并上报内缩量（跟随缩放与窗口尺寸变化）
+  useEffect(() => {
+    reportContentInset()
+    const handleResize = (): void => reportContentInset()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [reportContentInset, scale, asset])
+
   useEffect(() => {
     const state = stateRef.current
 
-    const scheduleIdle = (): void => {
-      if (state.idleTimer) window.clearTimeout(state.idleTimer)
-      state.idleTimer = window.setTimeout(() => {
-        onEvent({
-          type: 'idle',
-          timestamp: Date.now()
-        })
-      }, idleTimeoutMs)
-    }
-
-    const emitWithPosition = (
-      type: InteractionEvent['type'],
-      pointer: { clientX: number; clientY: number; screenX: number; screenY: number },
-      extras?: Partial<InteractionEvent>
-    ): void => {
+    const emit: EmitFn = (type, pointer, extras) => {
       const renderer = rendererRef.current
       if (!renderer) return
+
       const local = renderer.screenToLocal(pointer.clientX, pointer.clientY)
       const bounds = renderer.getLocalBounds()
       const bodyPart = classifyBodyPart(local.x, local.y, bounds.width, bounds.height)
 
-      onEvent({
+      onEventRef.current({
         type,
         timestamp: Date.now(),
         bodyPart,
@@ -112,97 +161,61 @@ export function PetStage(props: PetStageProps): React.JSX.Element {
       })
     }
 
+    emitRef.current = emit
+
+    const scheduleIdle = (): void => {
+      if (state.idleTimer) window.clearTimeout(state.idleTimer)
+      state.idleTimer = window.setTimeout(() => {
+        emit('idle', { clientX: 0, clientY: 0, screenX: 0, screenY: 0 })
+      }, IDLE_TIMEOUT_MS)
+    }
+
     const handlePointerEnter = (event: PointerEvent): void => {
       scheduleIdle()
-      emitWithPosition('enter', event)
+      emit('enter', event)
     }
 
     const handlePointerLeave = (event: PointerEvent): void => {
       scheduleIdle()
-      emitWithPosition('exit', event)
+      emit('exit', event)
     }
 
     const handlePointerDown = (event: PointerEvent): void => {
       scheduleIdle()
       state.pointerDown = true
-      state.dragging = false
       state.longPressTriggered = false
-      state.dragStartEmitted = false
-      state.startClientX = event.clientX
-      state.startClientY = event.clientY
-      state.lastClientX = event.clientX
-      state.lastClientY = event.clientY
-      state.startScreenX = event.screenX
-      state.startScreenY = event.screenY
-      state.lastScreenX = event.screenX
-      state.lastScreenY = event.screenY
 
       if (state.longPressTimer) window.clearTimeout(state.longPressTimer)
       state.longPressTimer = window.setTimeout(() => {
         if (!state.pointerDown || state.dragging) return
         state.longPressTriggered = true
-        emitWithPosition('pet', {
-          clientX: state.startClientX,
-          clientY: state.startClientY,
-          screenX: state.startScreenX,
-          screenY: state.startScreenY
-        })
-      }, longPressMs)
+        emit('pet', event)
+      }, LONG_PRESS_MS)
     }
 
-    const handlePointerMove = (event: PointerEvent): void => {
+    const handlePointerMove = (): void => {
       scheduleIdle()
-      if (!state.pointerDown) return
-
-      // 注意：桌宠窗口会被主进程移动，如果用 clientX/clientY 计算 delta，会出现“拖不动/抖动”。
-      // 这里用 screenX/screenY 作为全局坐标，delta 才稳定。
-      const dx = event.screenX - state.startScreenX
-      const dy = event.screenY - state.startScreenY
-
-      if (!state.dragging && Math.hypot(dx, dy) >= moveThreshold) {
-        state.dragging = true
-      }
-
-      if (state.dragging) {
-        if (!state.dragStartEmitted) {
-          state.dragStartEmitted = true
-          emitWithPosition('dragStart', event)
-        }
-        emitWithPosition('drag', event, {
-          delta: {
-            x: event.screenX - state.lastScreenX,
-            y: event.screenY - state.lastScreenY
-          }
-        })
-      }
-
-      state.lastClientX = event.clientX
-      state.lastClientY = event.clientY
-      state.lastScreenX = event.screenX
-      state.lastScreenY = event.screenY
     }
 
     const handlePointerUp = (event: PointerEvent): void => {
       scheduleIdle()
       state.pointerDown = false
-      if (state.longPressTimer) window.clearTimeout(state.longPressTimer)
+      if (state.longPressTimer) {
+        window.clearTimeout(state.longPressTimer)
+        state.longPressTimer = undefined
+      }
 
+      // 若处于拖拽中，本次不判定为 tap；dragEnd 由 useDrag 统一发出
       if (!state.dragging && !state.longPressTriggered) {
-        emitWithPosition('tap', event)
+        emit('tap', event)
       }
 
-      if (state.dragging) {
-        emitWithPosition('dragEnd', event)
-      }
-
-      state.dragging = false
       state.longPressTriggered = false
-      state.dragStartEmitted = false
     }
 
     const handleWheel = (event: WheelEvent): void => {
       scheduleIdle()
-      emitWithPosition(
+      emit(
         'scale',
         {
           clientX: event.clientX,
@@ -210,9 +223,7 @@ export function PetStage(props: PetStageProps): React.JSX.Element {
           screenX: event.screenX,
           screenY: event.screenY
         },
-        {
-          scaleDelta: event.deltaY
-        }
+        { scaleDelta: event.deltaY }
       )
     }
 
@@ -240,10 +251,54 @@ export function PetStage(props: PetStageProps): React.JSX.Element {
       target.removeEventListener('pointercancel', handlePointerUp)
       target.removeEventListener('wheel', handleWheel)
     }
-  }, [idleTimeoutMs, longPressMs, moveThreshold, onEvent])
+  }, [])
+
+  /**
+   * 拖拽交给 @use-gesture：
+   * - pointer.capture: true → 内部调用 setPointerCapture，
+   *   因此即使窗口没跟上光标、光标已移出桌宠窗口，pointermove 依然会送到这里，拖拽不会中断
+   * - threshold → 超过 4px 才判定为拖拽，短按仍然是 tap
+   *
+   * 这里只负责发出 dragStart / drag / dragEnd 与光标的全局坐标（screenX/screenY），
+   * 真正的窗口移动由主进程按绝对定位完成。
+   */
+  const bind = useDrag(
+    ({ first, last, event }) => {
+      const state = stateRef.current
+      const emit = emitRef.current
+      if (!emit) return
+
+      const pointer = event as unknown as PointerEvent
+
+      if (first) {
+        state.dragging = true
+        if (state.longPressTimer) {
+          window.clearTimeout(state.longPressTimer)
+          state.longPressTimer = undefined
+        }
+        emit('dragStart', pointer)
+        return
+      }
+
+      if (last) {
+        state.dragging = false
+        state.pointerDown = false
+        emit('dragEnd', pointer)
+        return
+      }
+
+      if (state.dragging) {
+        emit('drag', pointer)
+      }
+    },
+    {
+      threshold: MOVE_THRESHOLD,
+      pointer: { capture: true }
+    }
+  )
 
   return (
-    <div className="pet-stage" ref={containerRef}>
+    <div className="pet-stage" ref={containerRef} {...bind()}>
       <canvas ref={canvasRef} />
     </div>
   )

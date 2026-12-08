@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/constants/config'
 import type { AppConfig } from '../../../../shared/types/config'
 import type { InteractionEvent } from '../../../../shared/types/interaction'
+import type { PetContentInset } from '../../../../shared/types/api'
 import type { ActiveQuotePackContent } from '../../../../shared/types/quote'
 import { PetStage } from '../../pet-runtime/PetStage'
 import { createSfxPlayer } from '../../sfx/sfxPlayer'
@@ -37,7 +38,54 @@ export function PetWindowPage(): React.JSX.Element {
   const sfxPlayerRef = useRef(createSfxPlayer({ volume: DEFAULT_APP_CONFIG.sfxVolume }))
   const quoteEngine = useMemo(() => createQuoteEngine({ minIntervalMs: 520 }), [])
 
+  // 拖拽：把高频的 pointer 移动用 requestAnimationFrame 合并成每帧一次 IPC
+  const dragFrameRef = useRef(0)
+  const latestDragPointRef = useRef<{ x: number; y: number } | null>(null)
+  const draggingRef = useRef(false)
+
+  const flushDragToWindow = (): void => {
+    dragFrameRef.current = 0
+    const point = latestDragPointRef.current
+    if (!point) return
+    latestDragPointRef.current = null
+    void window.api.petWindow.dragTo(point.x, point.y)
+  }
+
+  const queueDragToWindow = (x: number, y: number): void => {
+    latestDragPointRef.current = { x, y }
+    if (dragFrameRef.current) return
+    dragFrameRef.current = window.requestAnimationFrame(flushDragToWindow)
+  }
+
+  const finishDrag = async (): Promise<void> => {
+    if (dragFrameRef.current) {
+      window.cancelAnimationFrame(dragFrameRef.current)
+      dragFrameRef.current = 0
+    }
+
+    const point = latestDragPointRef.current
+    latestDragPointRef.current = null
+    // 先补上最后一帧的位置，再结束拖拽会话，避免松手位置有偏差
+    if (point) {
+      await window.api.petWindow.dragTo(point.x, point.y)
+    }
+    await window.api.petWindow.endDrag()
+  }
+
+  useEffect(() => {
+    return () => {
+      if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current)
+      if (draggingRef.current) void window.api.petWindow.endDrag()
+    }
+  }, [])
+
   const quietMode = config.interactionMode === 'quiet'
+
+  // 上报可见内容相对窗口的透明留白，主进程据此允许窗口贴边时向外伸出，
+  // 让宠物本体而不是透明窗口边框贴住屏幕边缘
+  const handleContentInset = (inset: PetContentInset): void => {
+    void window.api.petWindow.setContentInset(inset)
+  }
 
   useEffect(() => {
     sfxPlayerRef.current.setVolume(config.sfxVolume)
@@ -89,6 +137,28 @@ export function PetWindowPage(): React.JSX.Element {
   }, [config.activeQuotePackId])
 
   const handlePetEvent = (event: InteractionEvent): void => {
+    // 拖拽生命周期：主进程维护“抓取偏移”，这里只负责上报光标全局坐标
+    if (event.type === 'dragStart' && event.screen) {
+      draggingRef.current = true
+      latestDragPointRef.current = { x: event.screen.x, y: event.screen.y }
+      void window.api.petWindow.beginDrag(event.screen.x, event.screen.y)
+      return
+    }
+
+    if (event.type === 'drag' && event.screen) {
+      queueDragToWindow(event.screen.x, event.screen.y)
+      return
+    }
+
+    if (event.type === 'dragEnd') {
+      draggingRef.current = false
+      void finishDrag()
+      return
+    }
+
+    // 拖拽过程中不弹气泡、不出音效，避免刷屏与闪烁
+    if (draggingRef.current) return
+
     // 注意：播放必须在“用户手势回调”内同步触发，不能 await IPC 后再播
     if (config.sfxEnabled && !quietMode) {
       if (event.type === 'tap') {
@@ -104,11 +174,6 @@ export function PetWindowPage(): React.JSX.Element {
           sfxPlayerRef.current.play('scale')
         }
       }
-    }
-
-    if (event.type === 'drag' && event.delta) {
-      void window.api.petWindow.moveBy(event.delta.x, event.delta.y)
-      return
     }
 
     if (event.type === 'scale' && typeof event.scaleDelta === 'number') {
@@ -138,7 +203,11 @@ export function PetWindowPage(): React.JSX.Element {
     <div className="pet-root">
       <div className="pet-scene">
         <div className="pet-stage-shell">
-          <PetStage scale={config.petScale} onEvent={handlePetEvent} />
+          <PetStage
+            scale={config.petScale}
+            onEvent={handlePetEvent}
+            onContentInset={handleContentInset}
+          />
         </div>
         <div className="pet-bubble-layer">
           <Bubble text={bubbleText} visible={bubbleVisible} />

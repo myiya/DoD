@@ -14,6 +14,5 @@ export interface InteractionEvent {
   bodyPart?: BodyPart
   local?: Point
   screen?: Point
-  delta?: Point
   scaleDelta?: number
 }

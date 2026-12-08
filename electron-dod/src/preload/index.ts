@@ -23,7 +23,10 @@ const api: DesktopPetApi = {
     show: () => ipcRenderer.invoke('petWindow:show'),
     hide: () => ipcRenderer.invoke('petWindow:hide'),
     isVisible: () => ipcRenderer.invoke('petWindow:isVisible'),
-    moveBy: (deltaX, deltaY) => ipcRenderer.invoke('petWindow:moveBy', deltaX, deltaY),
+    beginDrag: (screenX, screenY) => ipcRenderer.invoke('petWindow:beginDrag', screenX, screenY),
+    dragTo: (screenX, screenY) => ipcRenderer.invoke('petWindow:dragTo', screenX, screenY),
+    endDrag: () => ipcRenderer.invoke('petWindow:endDrag'),
+    setContentInset: (inset) => ipcRenderer.invoke('petWindow:setContentInset', inset),
     setLocked: (locked) => ipcRenderer.invoke('petWindow:setLocked', locked),
     getLocked: () => ipcRenderer.invoke('petWindow:getLocked')
   },

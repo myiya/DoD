@@ -71,8 +71,12 @@ select {
   left: 50%;
   transform: translateX(-50%);
   border-radius: 50%;
-  background:
-    radial-gradient(circle, rgba(158, 225, 180, 0.3) 0%, rgba(158, 225, 180, 0.14) 46%, transparent 72%);
+  background: radial-gradient(
+    circle,
+    rgba(158, 225, 180, 0.3) 0%,
+    rgba(158, 225, 180, 0.14) 46%,
+    transparent 72%
+  );
   filter: blur(14px);
   opacity: 0.9;
 }
@@ -81,8 +85,7 @@ select {
   inset: auto 16% 12% 16%;
   height: 38%;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at center, rgba(255, 255, 255, 0.24), transparent 58%);
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.24), transparent 58%);
   filter: blur(26px);
 }
 
@@ -124,8 +127,12 @@ select {
   transform: translateX(-50%);
   border-radius: 50%;
   z-index: 0;
-  background:
-    radial-gradient(circle, rgba(126, 207, 165, 0.28) 0%, rgba(126, 207, 165, 0.12) 48%, transparent 72%);
+  background: radial-gradient(
+    circle,
+    rgba(126, 207, 165, 0.28) 0%,
+    rgba(126, 207, 165, 0.12) 48%,
+    transparent 72%
+  );
   filter: blur(10px);
 }
 
@@ -147,6 +154,15 @@ select {
   z-index: 1;
   display: grid;
   place-items: center;
+  /* 拖拽稳定性：禁用默认的触摸/选择行为，避免指针事件被浏览器手势打断 */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.pet-stage:active {
+  cursor: grabbing;
 }
 
 .pet-stage canvas {
@@ -168,8 +184,7 @@ select {
   max-width: min(260px, calc(100vw - 52px));
   padding: 11px 15px;
   border-radius: 18px;
-  background:
-    linear-gradient(180deg, rgba(255, 253, 250, 0.98) 0%, rgba(248, 252, 248, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(255, 253, 250, 0.98) 0%, rgba(248, 252, 248, 0.96) 100%);
   border: 1px solid rgba(142, 179, 160, 0.24);
   color: var(--m4-text-primary);
   font-weight: 600;
@@ -206,8 +221,7 @@ select {
 .settings-panel {
   max-width: 920px;
   margin: 0 auto;
-  background:
-    linear-gradient(180deg, rgba(255, 253, 248, 0.84) 0%, rgba(249, 252, 249, 0.8) 100%);
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.84) 0%, rgba(249, 252, 249, 0.8) 100%);
   border: 1px solid rgba(151, 182, 166, 0.22);
   box-shadow: 0 20px 56px rgba(140, 174, 155, 0.15);
   border-radius: var(--m4-radius-xl);
@@ -383,8 +397,7 @@ select {
 
 .settings-nav-item.is-active {
   border-color: rgba(108, 177, 151, 0.34);
-  background:
-    linear-gradient(180deg, rgba(228, 249, 236, 0.98) 0%, rgba(241, 252, 246, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(228, 249, 236, 0.98) 0%, rgba(241, 252, 246, 0.96) 100%);
   color: var(--m4-text-primary);
   box-shadow: 0 10px 22px rgba(128, 176, 151, 0.12);
 }
@@ -401,8 +414,7 @@ select {
   padding: 18px 20px;
   border-radius: var(--m4-radius-lg);
   border: 1px dashed rgba(128, 168, 153, 0.4);
-  background:
-    linear-gradient(180deg, rgba(249, 252, 250, 0.92) 0%, rgba(244, 249, 246, 0.86) 100%);
+  background: linear-gradient(180deg, rgba(249, 252, 250, 0.92) 0%, rgba(244, 249, 246, 0.86) 100%);
   transition:
     border-color var(--m4-duration-fast) var(--m4-ease-soft),
     background var(--m4-duration-fast) var(--m4-ease-soft),
@@ -565,8 +577,7 @@ select {
 
 .ghost-button {
   border: 1px solid rgba(131, 177, 158, 0.22);
-  background:
-    linear-gradient(180deg, rgba(239, 250, 244, 0.96) 0%, rgba(230, 246, 239, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(239, 250, 244, 0.96) 0%, rgba(230, 246, 239, 0.92) 100%);
   color: var(--m4-text-primary);
   box-shadow: 0 10px 24px rgba(132, 174, 150, 0.12);
 }
@@ -598,8 +609,7 @@ select {
 
 .ghost-button:hover {
   border-color: rgba(105, 171, 147, 0.34);
-  background:
-    linear-gradient(180deg, rgba(233, 249, 241, 1) 0%, rgba(220, 243, 233, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(233, 249, 241, 1) 0%, rgba(220, 243, 233, 0.96) 100%);
 }
 
 .ghost-button--secondary:hover {
@@ -615,8 +625,7 @@ select {
 
 .segmented-group button.active {
   border-color: rgba(107, 176, 150, 0.34);
-  background:
-    linear-gradient(180deg, rgba(223, 247, 231, 0.98) 0%, rgba(212, 241, 223, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(223, 247, 231, 0.98) 0%, rgba(212, 241, 223, 0.96) 100%);
   color: var(--m4-text-primary);
   box-shadow: 0 10px 22px rgba(124, 172, 149, 0.12);
 }

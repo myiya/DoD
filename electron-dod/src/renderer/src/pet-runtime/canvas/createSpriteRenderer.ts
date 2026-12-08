@@ -7,6 +7,8 @@ export interface SpriteRendererOptions {
 export interface SpriteRenderer {
   setScale: (scale: number) => void
   getLocalBounds: () => { width: number; height: number }
+  /** 可见内容相对画布四边的透明内缩量（CSS 像素） */
+  getContentInsets: () => { left: number; top: number; right: number; bottom: number }
   screenToLocal: (clientX: number, clientY: number) => { x: number; y: number }
   dispose: () => void
 }
@@ -34,6 +36,9 @@ export const createSpriteRenderer = (options: SpriteRendererOptions): SpriteRend
   let lastFrameTime = 0
 
   const baseSize = 260
+  // draw() 中精灵只占画布的 70% 并居中，四周是透明留白。
+  // 这里取略小于实际留白的比例上报，保证贴边时不留空隙（允许极小的溢出）。
+  const contentInsetRatio = 0.13
   const state = {
     t: 0,
     localBounds: { width: baseSize, height: baseSize }
@@ -145,6 +150,11 @@ export const createSpriteRenderer = (options: SpriteRendererOptions): SpriteRend
     },
     getLocalBounds() {
       return { ...state.localBounds }
+    },
+    getContentInsets() {
+      const { width, height } = state.localBounds
+      const pad = Math.ceil(Math.min(width, height) * contentInsetRatio)
+      return { left: pad, top: pad, right: pad, bottom: pad }
     },
     screenToLocal(clientX: number, clientY: number) {
       const rect = canvas.getBoundingClientRect()
